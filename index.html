@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pounce Projector: floor games for cats</title>
+<meta name="description" content="Point a projector at the floor and let your cat chase mice, laser dots, bugs, feathers and fish. Runs entirely in the browser.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<!-- Start screen -->
+<div id="intro" class="overlay">
+  <div class="card">
+    <h1>Pounce Projector</h1>
+    <p class="lead">Aim a projector (or a laptop or tablet) at the floor, pick a game, and let your cat hunt.</p>
+    <div class="modes" id="modeGrid"></div>
+    <div class="row">
+      <button id="startBtn" class="primary">Start (fullscreen)</button>
+      <button id="startWindowBtn">Start in window</button>
+    </div>
+    <p class="hint">While playing: <kbd>H</kbd> or the ⚙ button shows the settings · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> pause · <kbd>1</kbd>–<kbd>9</kbd> change game</p>
+    <details>
+      <summary>Safety tips</summary>
+      <ul>
+        <li>Laser-style games can frustrate some cats because there's nothing to catch. When the session timer ends, give your cat a real toy or a treat so it gets a "catch".</li>
+        <li>Short sessions of 5–15 minutes work best. The session timer runs a slow cool-down before stopping.</li>
+        <li>Never point the projector lens where your cat could stare straight into it.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<!-- Settings panel -->
+<aside id="panel" class="hidden">
+  <header>
+    <strong>Settings</strong>
+    <button id="closePanel" title="Close (H)">✕</button>
+  </header>
+  <section>
+    <label>Game</label>
+    <select id="mode"></select>
+  </section>
+  <section>
+    <label>Look</label>
+    <select id="theme">
+      <option value="shadow">Shadow: dark prey on a lit floor</option>
+      <option value="light">Light: bright prey on a dark floor</option>
+    </select>
+  </section>
+  <section>
+    <label>Prey color (light look)</label>
+    <select id="color">
+      <option value="#3fa9ff">Blue (cats see it well)</option>
+      <option value="#ffd23f">Yellow (cats see it well)</option>
+      <option value="#ffffff">White</option>
+      <option value="#ff2d2d">Red (classic laser; cats see it poorly)</option>
+      <option value="#39ff6a">Green</option>
+    </select>
+  </section>
+  <section class="slider"><label>Speed <span id="speedVal"></span></label><input id="speed" type="range" min="0.3" max="2.5" step="0.1"></section>
+  <section class="slider"><label>Number of prey <span id="countVal"></span></label><input id="count" type="range" min="1" max="8" step="1"></section>
+  <section class="slider"><label>Size <span id="sizeVal"></span></label><input id="size" type="range" min="0.5" max="3" step="0.1"></section>
+  <section class="slider"><label>Background brightness <span id="bgVal"></span></label><input id="bg" type="range" min="0" max="1" step="0.05"></section>
+  <section class="check"><label><input id="sound" type="checkbox"> Squeaks and chirps</label></section>
+  <section class="check"><label><input id="autoCycle" type="checkbox"> Switch game every 2 minutes</label></section>
+  <section class="check"><label><input id="hideEdges" type="checkbox"> Prey hides off the edges</label></section>
+  <section class="slider"><label>Session timer <span id="sessionVal"></span></label><input id="session" type="range" min="0" max="30" step="1"></section>
+
+  <h3>Fit to the floor</h3>
+  <p class="small">Shrink the play area so it matches where the projector hits the floor.</p>
+  <section class="slider"><label>Margin top <span id="mtVal"></span></label><input id="mt" type="range" min="0" max="40" step="1"></section>
+  <section class="slider"><label>Margin bottom <span id="mbVal"></span></label><input id="mb" type="range" min="0" max="40" step="1"></section>
+  <section class="slider"><label>Margin left <span id="mlVal"></span></label><input id="ml" type="range" min="0" max="40" step="1"></section>
+  <section class="slider"><label>Margin right <span id="mrVal"></span></label><input id="mr" type="range" min="0" max="40" step="1"></section>
+  <section class="check"><label><input id="showBounds" type="checkbox"> Show the play area outline</label></section>
+
+  <h3>Camera: lets prey react to your cat <span class="tag">beta</span></h3>
+  <p class="small">Point a webcam at the projected area. When movement happens near prey, it runs away, and if your cat lands on it, it counts as a catch. Video stays on this device.</p>
+  <section class="row">
+    <button id="camBtn">Turn camera on</button>
+    <label class="inline"><input id="camDebug" type="checkbox"> Show motion</label>
+  </section>
+  <section class="row">
+    <label class="inline"><input id="camFlipX" type="checkbox"> Flip left/right</label>
+    <label class="inline"><input id="camFlipY" type="checkbox"> Flip up/down</label>
+  </section>
+  <section class="slider"><label>Sensitivity <span id="camSensVal"></span></label><input id="camSens" type="range" min="1" max="10" step="1"></section>
+
+  <footer>
+    <div id="score">Catches: 0</div>
+    <div class="row">
+      <button id="fsBtn">Fullscreen</button>
+      <button id="pauseBtn">Pause</button>
+      <button id="resetBtn" title="Reset settings">Reset</button>
+    </div>
+  </footer>
+</aside>
+
+<button id="gear" class="hidden" title="Settings (H)">⚙</button>
+<div id="toast"></div>
+<video id="cam" playsinline muted></video>
+
+<script src="app.js"></script>
+</body>
+</html>
