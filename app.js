@@ -710,7 +710,7 @@ function drawMotion() {
 }
 
 // ---------- UI ----------
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800); }
+function toast(msg, ms = 1800) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms); }
 
 function setMode(id, announce) {
   S.mode = id; save(); $('mode').value = id; buildWorld(); cycleT = 0;
@@ -757,7 +757,10 @@ $('fsBtn').onclick = () => toggleFS();
 $('gear').onclick = () => togglePanel();
 $('closePanel').onclick = () => togglePanel(false);
 
-function togglePanel(force) { const p = $('panel'); const show = force ?? p.classList.contains('hidden'); p.classList.toggle('hidden', !show); }
+function togglePanel(force) {
+  const p = $('panel'); const show = force ?? p.classList.contains('hidden'); p.classList.toggle('hidden', !show);
+  if (show) $('mode').focus(); else document.activeElement?.blur();
+}
 function togglePause() {
   if (ended) { ended = false; sessionT = 0; paused = false; buildWorld(); return; }
   paused = !paused; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause';
@@ -777,15 +780,100 @@ function start(fs) {
   document.body.classList.add('playing');
   if (fs) toggleFS();
   keepAwake(); buildWorld();
+  document.activeElement?.blur();
+  setTimeout(() => toast('Remote: ◀ ▶ game · ▲ ▼ speed · OK settings · Back menu', 5000), 600);
 }
 $('startBtn').onclick = () => start(true);
 $('startWindowBtn').onclick = () => start(false);
 
+// ---------- Keyboard and TV remote ----------
+// A TV remote sends arrow keys, Enter (OK) and Back. Back usually leaves the page, so an extra
+// history entry catches it instead.
+function visible(el) { return el.offsetParent !== null && !el.disabled; }
+function spatialNav(dir, els) {
+  const cur = document.activeElement;
+  if (!els.includes(cur)) { els[0]?.focus(); return; }
+  const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bestScore = Infinity;
+  for (const el of els) {
+    if (el === cur) continue;
+    const b = el.getBoundingClientRect(), dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
+    const main = { left: -dx, right: dx, up: -dy, down: dy }[dir];
+    if (main <= 4) continue;
+    const side = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
+    const score = main + side * 2.5;
+    if (score < bestScore) { bestScore = score; best = el; }
+  }
+  if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); }
+}
+const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+const panelOpen = () => !$('panel').classList.contains('hidden');
+
+function onBack() {
+  if (panelOpen()) { togglePanel(false); return true; }
+  if (running) { stopToMenu(); return true; }
+  return false;
+}
+function stopToMenu() {
+  running = false; paused = false; ended = false;
+  $('intro').classList.remove('hidden'); $('gear').classList.add('hidden');
+  document.body.classList.remove('playing');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  focusSelectedMode();
+}
+function focusSelectedMode() { (document.querySelector('.mode.sel') || $('startBtn')).focus(); }
+history.pushState({ pounce: 1 }, '');
+window.addEventListener('popstate', () => { if (onBack()) history.pushState({ pounce: 1 }, ''); });
+
 window.addEventListener('keydown', e => {
-  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
-  if (!running) { if (e.key === 'Enter') start(true); return; }
-  const k = e.key.toLowerCase();
-  if (k === 'h' || k === 'escape' && !document.fullscreenElement) togglePanel();
+  const key = e.key, k = key.toLowerCase(), dir = DIRS[key];
+  const isOK = key === 'Enter' || key === 'Select' || e.keyCode === 23;
+  if (key === 'Escape' || key === 'GoBack' || key === 'BrowserBack' || key === 'Backspace') {
+    if (onBack()) e.preventDefault(); return;
+  }
+  if (key === 'MediaPlayPause' || key === 'MediaPlay' || key === 'MediaPause') { if (running) togglePause(); return; }
+
+  // start menu: arrows move between tiles, OK on a tile starts that game
+  if (!running) {
+    if (dir) { e.preventDefault(); spatialNav(dir, [...document.querySelectorAll('#intro button, #intro summary')].filter(visible)); return; }
+    if (isOK && document.activeElement?.classList.contains('mode')) { e.preventDefault(); setMode(document.activeElement.dataset.id); start(true); return; }
+    if (isOK && !document.activeElement?.matches('button, summary')) { e.preventDefault(); start(true); }
+    return;
+  }
+
+  // settings panel: up/down moves between controls, left/right changes the value
+  if (panelOpen()) {
+    const el = document.activeElement, inPanel = $('panel').contains(el);
+    if (dir === 'up' || dir === 'down') { e.preventDefault(); spatialNav(dir, [...$('panel').querySelectorAll('select, input, button')].filter(visible)); return; }
+    if ((dir === 'left' || dir === 'right') && inPanel) {
+      if (el.tagName === 'SELECT') {
+        e.preventDefault();
+        el.selectedIndex = clamp(el.selectedIndex + (dir === 'right' ? 1 : -1), 0, el.options.length - 1);
+        el.dispatchEvent(new Event('change'));
+      } else if (el.type === 'checkbox') { e.preventDefault(); el.checked = dir === 'right'; el.dispatchEvent(new Event('change')); }
+      else if (el.tagName === 'BUTTON') { e.preventDefault(); spatialNav(dir, [...$('panel').querySelectorAll('button')].filter(visible)); }
+      return; // range sliders handle left/right on their own
+    }
+    if (isOK && inPanel && el.type === 'checkbox') { e.preventDefault(); el.checked = !el.checked; el.dispatchEvent(new Event('change')); return; }
+    if (isOK && inPanel && el.tagName === 'SELECT') { e.preventDefault(); return; } // left/right changes it; skip the popup list
+    if (k === 'h') togglePanel(false);
+    return;
+  }
+
+  // playing: left/right switches game, up/down changes speed, OK opens settings
+  if (dir === 'left' || dir === 'right') {
+    e.preventDefault();
+    const i = MODES.findIndex(m => m.id === S.mode);
+    setMode(MODES[(i + (dir === 'right' ? 1 : MODES.length - 1)) % MODES.length].id, true);
+  } else if (dir === 'up' || dir === 'down') {
+    e.preventDefault();
+    S.speed = Math.round(clamp(S.speed + (dir === 'up' ? 0.1 : -0.1), 0.3, 2.5) * 10) / 10;
+    save(); syncUI(); toast(`Speed ${S.speed}×`);
+  } else if (isOK) {
+    e.preventDefault();
+    if (paused) togglePause(); else togglePanel(true);
+  }
+  else if (k === 'h') togglePanel();
   else if (k === 'f') toggleFS();
   else if (k === ' ') { e.preventDefault(); togglePause(); }
   else if (/^[1-9]$/.test(k) && MODES[+k - 1]) setMode(MODES[+k - 1].id, true);
@@ -798,6 +886,6 @@ window.addEventListener('mousemove', () => {
   idleT = setTimeout(() => document.body.classList.add('idle'), 3000);
 });
 
-resize(); syncUI(); buildWorld();
+resize(); syncUI(); buildWorld(); focusSelectedMode();
 requestAnimationFrame(frame);
 })();

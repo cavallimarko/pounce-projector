@@ -48,3 +48,11 @@ body.idle #gear { opacity: 0; }
 #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: rgba(0,0,0,.75); color: #fff; padding: 8px 18px; border-radius: 20px; font-size: 15px; z-index: 30; opacity: 0; transition: opacity .4s; pointer-events: none; }
 #toast.show { opacity: 1; }
 #cam { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* big, obvious focus ring so the selection is visible from across the room on a TV */
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, .mode:focus {
+  outline: 4px solid #ffd23f; outline-offset: 3px;
+}
+#panel input[type=range]:focus-visible { outline-offset: 6px; }
+#panel .check label:focus-within { color: #ffd23f; }
+#toast { font-size: 18px; }

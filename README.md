@@ -30,9 +30,19 @@ Floor games for cats. Point a projector at the floor, open the page, and your ca
 
 Your settings are saved in the browser.
 
-## Keyboard
+## Controls
 
-`H` settings · `F` fullscreen · `Space` pause / play again · `1`–`9` change game
+**TV / projector remote:** arrows pick a game on the menu and **OK** starts it. While playing, **◀ ▶** change the game, **▲ ▼** change the speed, **OK** opens the settings and **Back** returns to the menu. In the settings, **▲ ▼** move between options and **◀ ▶** change them.
+
+**Keyboard:** `H` settings · `F` fullscreen · `Space` pause / play again · `1`–`9` change game
+
+## Playing on an Android projector (e.g. Magcubic HY320 / HY300)
+
+1. On the projector, open Google Play and install a TV-friendly browser such as **TV Bro**.
+2. Open your GitHub Pages link (see below). Bookmark it so next time is one click.
+3. Use the remote: pick a game, press **OK**, and it goes fullscreen.
+4. Turn off auto keystone, point the projector at the floor, and use **Fit to the floor** in the settings to trim the picture.
+5. Small projectors are fairly dim, so in daylight use the **Light** look with blue or yellow prey.
 
 ## Setup tips
 
